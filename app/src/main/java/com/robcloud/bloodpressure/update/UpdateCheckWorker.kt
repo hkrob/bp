@@ -15,6 +15,12 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
             val latest = UpdateManager.checkLatest() ?: return Result.success()
             if (UpdateManager.isNewer(latest.versionName, BuildConfig.VERSION_NAME)) {
                 store.saveLatestRelease(latest)
+                // Download and install it too, when allowed: from Android 12 that usually completes
+                // without the user doing anything (see ApkInstaller).
+                if (store.autoInstall && ApkInstaller.canInstall(applicationContext)) {
+                    val file = UpdateManager.download(applicationContext, latest) {}
+                    ApkInstaller.install(applicationContext, file, latest.versionName)
+                }
             } else {
                 store.clearLatestRelease()
             }

@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -66,6 +67,7 @@ import com.robcloud.bloodpressure.ocr.VisionServerProfile
 import com.robcloud.bloodpressure.ocr.VisionServerStore
 import com.robcloud.bloodpressure.ui.EqualWidthSegmentedRow
 import com.robcloud.bloodpressure.ui.Formatters
+import com.robcloud.bloodpressure.update.ApkInstaller
 import com.robcloud.bloodpressure.update.UpdateCheckFrequency
 import com.robcloud.bloodpressure.update.UpdateConfig
 import com.robcloud.bloodpressure.update.UpdateManager
@@ -84,6 +86,11 @@ private const val FEEDBACK_EMAIL = "android.bp@robcloud.qzz.io"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
+    "2.12.0" to listOf(
+        "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
+        "Tapping Download & install now installs straight away, without a second Install tap, once Android allows BP Tracker to install apps.",
+        "A downloaded update is checked against BP Tracker's own signing key before it's installed, so a wrong file is refused with a clear reason.",
+    ),
     "2.11.3" to listOf(
         "Fixed: scanning a reading with a reasoning model (one that thinks out loud before answering) could fill in numbers from its thinking instead of its answer.",
         "Scanning now waits up to two minutes for a slow or still-loading self-hosted model, instead of giving up after 30 seconds.",
@@ -319,6 +326,19 @@ private fun UpdateSection(viewModel: UpdateViewModel) {
                 }
             )
 
+            val autoInstall by viewModel.autoInstall.collectAsState()
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Install updates automatically", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "The background check downloads and installs new versions. Android may ask you to confirm the first one.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = autoInstall, onCheckedChange = viewModel::setAutoInstall)
+            }
+
             when (val s = state) {
                 is UpdateUiState.Idle -> {
                     Text(
@@ -380,18 +400,23 @@ private fun UpdateSection(viewModel: UpdateViewModel) {
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Button(onClick = {
-                        if (UpdateManager.canInstall(context)) {
-                            UpdateManager.installApk(context, s.file)
+                        if (ApkInstaller.canInstall(context)) {
+                            viewModel.install(s.file, s.versionName)
                         } else {
                             UpdateManager.openInstallPermissionSettings(context)
                         }
                     }) { Text("Install version ${s.versionName}") }
                     Text(
-                        "If prompted, allow BP Tracker to install apps, then tap Install again.",
+                        "If prompted, allow BP Tracker to install apps, then tap Install again. After that, updates install by themselves.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                is UpdateUiState.Installing -> Text(
+                    "Installing ${s.versionName}… the app will close and reopen on the new version.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
 
                 is UpdateUiState.Error -> {
                     Text(
