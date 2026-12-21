@@ -89,8 +89,7 @@ private const val FEEDBACK_EMAIL = "android.bp@robcloud.org"
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
     "2.13.0" to listOf(
-        "Fixed: an automatic update could close the app while you were typing a reading. Updates now install only while the app is closed, and download over Wi-Fi.",
-        "Fixed: an update you didn't confirm was downloaded again at every check, and cancelling one left About stuck on Installing.",
+        "Automatic updates now download over Wi-Fi only. One you didn't confirm is no longer downloaded again at every check, and cancelling one no longer leaves About stuck on Installing.",
         "Reading colours are now easy to read on every background. Amber on white, and red on the widget, were very hard to make out. The PDF report uses the clearer colours too.",
         "All five tabs now fit on most phones, and the notices on the Reading tab have a button that takes you to the right place.",
         "Medication taken can be undone from its confirmation message.",
@@ -99,17 +98,13 @@ private val CHANGELOG = listOf(
         "Import and Export CSV are now in the menu at the top of the History tab.",
         "Fixed: Send feedback wrote to an address that no longer exists.",
     ),
+    "2.12.1" to listOf(
+        "Fixed: an automatic update could close the app while you were using it, losing a reading you were entering. Updates now wait until you've left the app.",
+    ),
     "2.12.0" to listOf(
         "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
         "Tapping Download & install now installs straight away, without a second Install tap, once Android allows BP Tracker to install apps.",
         "A downloaded update is checked against BP Tracker's own signing key before it's installed, so a wrong file is refused with a clear reason.",
-    ),
-    "2.11.3" to listOf(
-        "Fixed: scanning a reading with a reasoning model (one that thinks out loud before answering) could fill in numbers from its thinking instead of its answer.",
-        "Scanning now waits up to two minutes for a slow or still-loading self-hosted model, instead of giving up after 30 seconds.",
-        "A photo taken to scan a reading is deleted as soon as it has been read, and old report PDFs are cleared when a new one is made.",
-        "Fixed: after choosing an on-device backup folder, the daily backup could still wait for an internet connection it didn't need.",
-        "The PDF report lists notes from the same day in time order.",
     ),
 )
 

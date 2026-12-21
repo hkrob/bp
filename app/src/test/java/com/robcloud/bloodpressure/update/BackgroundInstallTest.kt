@@ -1,26 +1,28 @@
 package com.robcloud.bloodpressure.update
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackgroundInstallTest {
-    private fun decide(allowed: Boolean = true, appOnScreen: Boolean = false, downloaded: Boolean = false, metered: Boolean = false) =
-        shouldInstallInBackground(allowed, appOnScreen, downloaded, metered)
+    private fun decide(allowed: Boolean = true, inUse: Boolean = false, downloaded: Boolean = false, metered: Boolean = false) =
+        backgroundInstall(allowed, inUse, downloaded, metered)
 
     @Test
-    fun `goes ahead when the app is closed and on Wi-Fi`() = assertTrue(decide())
+    fun `goes ahead when the app is closed and on Wi-Fi`() = assertEquals(BackgroundInstall.GO, decide())
 
     @Test
-    fun `never replaces the app while it is on screen`() = assertFalse(decide(appOnScreen = true, downloaded = true))
+    fun `waits while the app is in use`() = assertEquals(BackgroundInstall.WAIT, decide(inUse = true, downloaded = true))
 
     @Test
-    fun `respects the setting`() = assertFalse(decide(allowed = false, downloaded = true))
+    fun `respects the setting`() = assertEquals(BackgroundInstall.SKIP, decide(allowed = false, downloaded = true))
 
     @Test
     fun `mobile data only installs what is already here`() {
-        assertFalse(decide(metered = true))
-        assertTrue(decide(metered = true, downloaded = true))
+        assertEquals(BackgroundInstall.SKIP, decide(metered = true))
+        assertEquals(BackgroundInstall.SKIP, decide(metered = true, inUse = true))
+        assertEquals(BackgroundInstall.GO, decide(metered = true, downloaded = true))
     }
 
     @Test
