@@ -86,6 +86,9 @@ private const val FEEDBACK_EMAIL = "android.bp@robcloud.qzz.io"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
+    "2.12.1" to listOf(
+        "Fixed: an automatic update could close the app while you were using it, losing a reading you were entering. Updates now wait until you've left the app.",
+    ),
     "2.12.0" to listOf(
         "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
         "Tapping Download & install now installs straight away, without a second Install tap, once Android allows BP Tracker to install apps.",

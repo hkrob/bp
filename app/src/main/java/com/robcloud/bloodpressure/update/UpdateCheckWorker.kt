@@ -18,7 +18,12 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
                 // Download and install it too, when allowed: from Android 12 that usually completes
                 // without the user doing anything (see ApkInstaller).
                 if (store.autoInstall && ApkInstaller.canInstall(applicationContext)) {
+                    // In use: try again shortly (WorkManager backs off by itself), as the next
+                    // scheduled check can be a month away. Asked again after the download, which
+                    // leaves time to open the app.
+                    if (ApkInstaller.inUse()) return Result.retry()
                     val file = UpdateManager.download(applicationContext, latest) {}
+                    if (ApkInstaller.inUse()) return Result.retry()
                     ApkInstaller.install(applicationContext, file, latest.versionName)
                 }
             } else {
