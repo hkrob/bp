@@ -1,15 +1,18 @@
 package com.robcloud.bloodpressure.update
 
 import android.app.Application
+import android.content.pm.PackageInstaller
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.robcloud.bloodpressure.BuildConfig
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
-import java.io.IOException
 
 sealed interface UpdateUiState {
     data object Idle : UpdateUiState
@@ -33,7 +36,25 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
     private val _cachedRelease = MutableStateFlow<ReleaseInfo?>(null)
     val cachedRelease: StateFlow<ReleaseInfo?> = _cachedRelease.asStateFlow()
 
+    // The install's outcome otherwise reaches only InstallResultReceiver, which left this screen on
+    // "Installing…" for good when the user cancelled Android's dialog. Success needs no handling:
+    // it replaces this process.
+    private val sessionCallback = object : PackageInstaller.SessionCallback() {
+        override fun onCreated(sessionId: Int) = Unit
+        override fun onBadgingChanged(sessionId: Int) = Unit
+        override fun onActiveChanged(sessionId: Int, active: Boolean) = Unit
+        override fun onProgressChanged(sessionId: Int, progress: Float) = Unit
+        override fun onFinished(sessionId: Int, success: Boolean) {
+            val installing = _state.value as? UpdateUiState.Installing ?: return
+            if (!success) _state.value = UpdateUiState.Error("Version ${installing.versionName} wasn't installed.")
+        }
+    }
+    private val packageInstaller = application.packageManager.packageInstaller
+
+    override fun onCleared() = packageInstaller.unregisterSessionCallback(sessionCallback)
+
     init {
+        packageInstaller.registerSessionCallback(sessionCallback, Handler(Looper.getMainLooper()))
         // Follows the prefs store rather than reading it once, so a release the periodic
         // UpdateCheckWorker finds (or clears) while this ViewModel is alive — the app backgrounded
         // but not killed — reaches cachedRelease/state too, not just a fresh process start.
@@ -111,7 +132,7 @@ class UpdateViewModel(application: Application) : AndroidViewModel(application) 
         _state.value = UpdateUiState.Installing(versionName)
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                ApkInstaller.install(getApplication(), file, versionName)
+                UpdateManager.install(getApplication(), file, versionName)
             } catch (e: Exception) {
                 _state.value = UpdateUiState.Error("Install failed: ${e.message}")
             }

@@ -20,7 +20,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 
-private fun nowMinute(): LocalTime = LocalTime.now().withSecond(0).withNano(0)
+internal fun nowMinute(): LocalTime = LocalTime.now().withSecond(0).withNano(0)
 
 data class NoteUiState(
     val date: LocalDate = LocalDate.now(),

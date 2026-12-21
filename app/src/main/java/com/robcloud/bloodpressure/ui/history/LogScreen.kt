@@ -26,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +42,10 @@ import com.robcloud.bloodpressure.data.NoteType
 import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.ui.EqualWidthSegmentedRow
 import com.robcloud.bloodpressure.ui.notes.EditNoteDialog
-import kotlinx.coroutines.flow.filterNotNull
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.filterNotNull
 
 private val logDateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy HH:mm")
 private val logDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yy")
@@ -81,39 +82,39 @@ fun LogScreen(viewModel: HistoryViewModel = viewModel()) {
             snackbarHostState.showUserMessage(msg, viewModel::undo)
         }
     }
-    var editingReading by remember { mutableStateOf<Reading?>(null) }
-    var editingNote by remember { mutableStateOf<Note?>(null) }
-    var period by remember { mutableStateOf(Period.ALL) }
-    var armFilter by remember { mutableStateOf(ArmFilter.ALL) }
-    var showNotes by remember { mutableStateOf(false) }
-    var showMeds by remember { mutableStateOf(true) }
+    var editingReadingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingNoteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var period by rememberSaveable { mutableStateOf(Period.ALL) }
+    var armFilter by rememberSaveable { mutableStateOf(ArmFilter.ALL) }
+    var showNotes by rememberSaveable { mutableStateOf(false) }
+    var showMeds by rememberSaveable { mutableStateOf(true) }
 
-    editingReading?.let { reading ->
+    state.allReadings.find { it.id == editingReadingId }?.let { reading ->
         EditReadingDialog(
             reading = reading,
-            onDismiss = { editingReading = null },
+            onDismiss = { editingReadingId = null },
             onSave = { updated ->
                 viewModel.updateReading(updated)
-                editingReading = null
+                editingReadingId = null
             },
             onDelete = { toDelete ->
                 viewModel.deleteReading(toDelete)
-                editingReading = null
+                editingReadingId = null
             }
         )
     }
 
-    editingNote?.let { note ->
+    state.allNotes.find { it.id == editingNoteId }?.let { note ->
         EditNoteDialog(
             note = note,
-            onDismiss = { editingNote = null },
+            onDismiss = { editingNoteId = null },
             onSave = { updated ->
                 viewModel.updateNote(updated)
-                editingNote = null
+                editingNoteId = null
             },
             onDelete = { toDelete ->
                 viewModel.deleteNote(toDelete)
-                editingNote = null
+                editingNoteId = null
             }
         )
     }
@@ -150,7 +151,7 @@ fun LogScreen(viewModel: HistoryViewModel = viewModel()) {
                 EqualWidthSegmentedRow(
                     options = Period.entries,
                     selected = period,
-                    label = { it.label },
+                    label = { it.shortLabel },
                     onSelect = { period = it },
                     modifier = Modifier.weight(1f)
                 )
@@ -210,7 +211,11 @@ fun LogScreen(viewModel: HistoryViewModel = viewModel()) {
             if (entries.isEmpty()) {
                 Box(Modifier.fillMaxSize()) {
                     Text(
-                        "No readings match this filter",
+                        if (state.allReadings.isEmpty() && state.allNotes.isEmpty()) {
+                            "Nothing here yet — add a reading on the Reading tab"
+                        } else {
+                            "Nothing matches these filters"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.align(Alignment.Center)
                     )
@@ -230,9 +235,9 @@ fun LogScreen(viewModel: HistoryViewModel = viewModel()) {
                 ) { entry ->
                     when (entry) {
                         is LogEntry.ReadingEntry ->
-                            LogRow(entry.reading, mono, onClick = { editingReading = entry.reading })
+                            LogRow(entry.reading, mono, onClick = { editingReadingId = entry.reading.id })
                         is LogEntry.NoteEntry ->
-                            NoteLogRow(entry.note, mono, onClick = { editingNote = entry.note })
+                            NoteLogRow(entry.note, mono, onClick = { editingNoteId = entry.note.id })
                     }
                 }
             }

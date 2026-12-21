@@ -60,6 +60,8 @@ val LocalChartColors = staticCompositionLocalOf {
     ChartColors(ChartSystolic, ChartDiastolic, ChartHeartRate)
 }
 
+val LocalStatusColors = staticCompositionLocalOf { StatusColorsOnLight }
+
 @Composable
 fun BloodPressureTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -88,13 +90,16 @@ fun BloodPressureTheme(
 
     val chartColors = when {
         themeMode == ThemeMode.CONSOLE -> ChartColors(ConsoleGreen, ConsoleCyan, ConsoleRed)
-        isDark -> ChartColors(ChartSystolicDark, ChartDiastolicDark, ChartHeartRate)
+        isDark -> ChartColors(ChartSystolicDark, ChartDiastolicDark, ChartHeartRateDark)
         else -> ChartColors(ChartSystolic, ChartDiastolic, ChartHeartRate)
     }
 
     val typography = if (themeMode == ThemeMode.CONSOLE) MonoTypography else Typography
 
-    CompositionLocalProvider(LocalChartColors provides chartColors) {
+    CompositionLocalProvider(
+        LocalChartColors provides chartColors,
+        LocalStatusColors provides if (isDark) StatusColorsOnDark else StatusColorsOnLight
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,

@@ -15,6 +15,7 @@ import com.robcloud.bloodpressure.data.bpCategory
 import com.robcloud.bloodpressure.reminders.appLaunchIntent
 import com.robcloud.bloodpressure.ui.Formatters
 import com.robcloud.bloodpressure.ui.history.categoryColor
+import com.robcloud.bloodpressure.ui.theme.StatusColorsOnDark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,7 +30,7 @@ private const val WIDGET_TEXT_WHITE = 0xFFFFFFFF.toInt()
  * other category gets its usual status color so an out-of-range reading stands out here too.
  */
 internal fun widgetBpColor(category: BpCategory): Int =
-    if (category == BpCategory.NORMAL) WIDGET_TEXT_WHITE else categoryColor(category).toArgb()
+    if (category == BpCategory.NORMAL) WIDGET_TEXT_WHITE else categoryColor(category, StatusColorsOnDark).toArgb()
 
 /** Home-screen widget showing the most recent reading. Tapping it opens the app. */
 class LastReadingWidgetProvider : AppWidgetProvider() {

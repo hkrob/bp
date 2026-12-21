@@ -7,6 +7,7 @@ import com.robcloud.bloodpressure.backup.BackupSyncWorker
 import com.robcloud.bloodpressure.data.AppDatabase
 import com.robcloud.bloodpressure.reminders.ReminderScheduler
 import com.robcloud.bloodpressure.reminders.ReminderStore
+import com.robcloud.bloodpressure.update.UpdateManager
 import com.robcloud.bloodpressure.update.UpdatePrefsStore
 import com.robcloud.bloodpressure.update.UpdateScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +22,7 @@ class BloodPressureApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // None of these three need to finish before the first frame — each is prefs reads plus
+        // None of these need to finish before the first frame — each is prefs reads plus
         // WorkManager's own scheduling — so don't make every cold start pay for them on the main
         // thread. Each runs as its own coroutine instead of one after another: they don't depend
         // on each other, and sequencing them meant one throwing skipped the rest. SupervisorJob
@@ -33,6 +34,7 @@ class BloodPressureApp : Application() {
         // milliseconds of returning here is recovered by the next one, not left broken.
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         scope.launch { runCatching { BackupSyncWorker.scheduleDaily(this@BloodPressureApp) } }
+        scope.launch { runCatching { UpdateManager.pruneDownloads(this@BloodPressureApp) } }
         scope.launch {
             runCatching {
                 UpdateScheduler.schedule(this@BloodPressureApp, UpdatePrefsStore(this@BloodPressureApp).frequency)

@@ -25,8 +25,8 @@ android {
         applicationId = "com.robcloud.bloodpressure"
         minSdk = 26
         targetSdk = 36
-        versionCode = 43
-        versionName = "2.12.0"
+        versionCode = 44
+        versionName = "2.13.0"
 
         buildConfigField(
             "String",

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
@@ -75,17 +77,27 @@ import com.robcloud.bloodpressure.update.UpdatePrefsStore
 import com.robcloud.bloodpressure.update.UpdateScheduler
 import com.robcloud.bloodpressure.update.UpdateUiState
 import com.robcloud.bloodpressure.update.UpdateViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private const val FEEDBACK_EMAIL = "android.bp@robcloud.qzz.io"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
+    "2.13.0" to listOf(
+        "Fixed: an automatic update could close the app while you were typing a reading. Updates now install only while the app is closed, and download over Wi-Fi.",
+        "Fixed: an update you didn't confirm was downloaded again at every check, and cancelling one left About stuck on Installing.",
+        "Reading colours are now easy to read on every background. Amber on white, and red on the widget, were very hard to make out. The PDF report uses the clearer colours too.",
+        "All five tabs now fit on most phones, and the notices on the Reading tab have a button that takes you to the right place.",
+        "Medication taken can be undone from its confirmation message.",
+        "The form scrolls clear of the keyboard, and the chart zooms in on your range instead of starting at zero.",
+        "Fixed: turning the phone lost changes in the edit and reminder windows, and the Log forgot its filters whenever you left it.",
+        "Import and Export CSV are now in the menu at the top of the History tab.",
+    ),
     "2.12.0" to listOf(
         "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
         "Tapping Download & install now installs straight away, without a second Install tap, once Android allows BP Tracker to install apps.",
@@ -97,17 +109,6 @@ private val CHANGELOG = listOf(
         "A photo taken to scan a reading is deleted as soon as it has been read, and old report PDFs are cleared when a new one is made.",
         "Fixed: after choosing an on-device backup folder, the daily backup could still wait for an internet connection it didn't need.",
         "The PDF report lists notes from the same day in time order.",
-    ),
-    "2.11.2" to listOf(
-        "Test release: no changes to the app itself. Published to check the release pipeline end to end.",
-    ),
-    "2.11.1" to listOf(
-        "Deleting a saved scan server now asks first, since it can't be undone — and warns you if it's the active one, since another saved server (possibly a cloud one) would silently take over.",
-        "Added a warning when a saved server's address isn't encrypted (http, not https) and has an API key set — that key would otherwise be sent in plain text.",
-        "An existing single scan-server setup from before this version is cleared from disk once it's carried over, instead of being left there indefinitely.",
-        "Fixed: a corrupted saved server could make every other saved server disappear the next time any of them changed.",
-        "Fixed: the \"Add a server\" dialog could lose everything typed into it if the app was interrupted while you were away copying an API key.",
-        "Various other reliability fixes under the hood.",
     ),
 )
 
@@ -331,7 +332,7 @@ private fun UpdateSection(viewModel: UpdateViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text("Install updates automatically", style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "The background check downloads and installs new versions. Android may ask you to confirm the first one.",
+                        "The background check downloads new versions over Wi-Fi and installs them while the app is closed. Android may ask you to confirm the first one.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -413,10 +414,14 @@ private fun UpdateSection(viewModel: UpdateViewModel) {
                     )
                 }
 
-                is UpdateUiState.Installing -> Text(
-                    "Installing ${s.versionName}… the app will close and reopen on the new version.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                is UpdateUiState.Installing -> {
+                    Text(
+                        "Installing ${s.versionName}… the app will close to finish. If Android asks, confirm the update.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    // Leaving Android's dialog with Home, say, ends in neither success nor failure.
+                    TextButton(onClick = viewModel::check) { Text("Not installing? Start again") }
+                }
 
                 is UpdateUiState.Error -> {
                     Text(
@@ -472,7 +477,7 @@ private fun ScanServerSection() {
             )
             if (profiles.isEmpty()) {
                 Text(
-                    "Not set up yet — the Add reading tab's Scan button needs at least one server.",
+                    "Not set up yet — the Reading tab's Scan button needs at least one server.",
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
@@ -637,6 +642,7 @@ private fun ScanServerDialog(initial: VisionServerProfile?, onSave: (VisionServe
                     onValueChange = { baseUrl = it },
                     label = { Text("Server URL") },
                     placeholder = { Text("http://192.168.1.50:11434") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

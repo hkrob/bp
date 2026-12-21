@@ -4,14 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import com.robcloud.bloodpressure.BuildConfig
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 /**
  * Where the app looks for updates. Each GitHub Release must be tagged with the version name
@@ -68,6 +70,8 @@ data class ReleaseInfo(
  * Self-update over GitHub Releases: check the latest published version, download its APK, and
  * hand it to the system installer. No third-party libraries — HttpURLConnection + org.json.
  */
+private const val APK_PREFIX = "BPTracker-"
+
 object UpdateManager {
     private const val TIMEOUT_MS = 15_000
 
@@ -139,12 +143,37 @@ object UpdateManager {
             .split(".")
             .map { part -> part.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
 
+    private fun apkFileName(versionName: String) = "$APK_PREFIX$versionName.apk"
+
+    /** GitHub always reports a size; without one there's no telling a partial file from a whole one. */
+    internal fun isCompleteDownload(fileBytes: Long, releaseBytes: Long) = releaseBytes > 0 && fileBytes == releaseBytes
+
+    fun isDownloaded(context: Context, release: ReleaseInfo): Boolean = isCompleteDownload(
+        File(File(context.cacheDir, "updates"), apkFileName(release.versionName)).length(),
+        release.apkSizeBytes
+    )
+
+    /** Deletes downloaded APKs this build has caught up with; a newer one may still be waiting to install. */
+    fun pruneDownloads(context: Context) {
+        File(context.cacheDir, "updates").listFiles()?.forEach { file ->
+            if (isStaleDownload(file.name, BuildConfig.VERSION_NAME)) file.delete()
+        }
+    }
+
+    internal fun isStaleDownload(fileName: String, currentVersion: String): Boolean =
+        !isNewer(fileName.removePrefix(APK_PREFIX).removeSuffix(".apk"), currentVersion)
+
     /** Downloads the release APK into cache/updates, reporting 0..100 progress. Returns the file. */
     suspend fun download(context: Context, release: ReleaseInfo, onProgress: (Int) -> Unit): File =
         withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val out = File(dir, apkFileName(release.versionName))
+            // Already here from an earlier check whose install wasn't confirmed: don't fetch it again.
+            if (isCompleteDownload(out.length(), release.apkSizeBytes)) {
+                onProgress(100)
+                return@withContext out
+            }
             dir.listFiles()?.forEach { it.delete() }
-            val out = File(dir, "BPTracker-${release.versionName}.apk")
             val conn = (URL(release.apkUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true // GitHub redirects asset downloads to a CDN host
                 setRequestProperty("User-Agent", "BP-Tracker")
@@ -175,6 +204,16 @@ object UpdateManager {
             }
             out
         }
+
+    /** [ApkInstaller.install], dropping a file it refuses so the next try downloads a fresh one. */
+    fun install(context: Context, file: File, versionName: String) {
+        try {
+            ApkInstaller.install(context, file, versionName)
+        } catch (e: IOException) {
+            file.delete()
+            throw e
+        }
+    }
 
     /** Whether the app is currently allowed to install APKs ("install unknown apps"). */
     fun canInstall(context: Context): Boolean =

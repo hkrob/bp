@@ -5,9 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
-import android.net.Uri
 import com.robcloud.bloodpressure.data.BpCategory
 import com.robcloud.bloodpressure.data.Note
 import com.robcloud.bloodpressure.data.NoteType
@@ -16,6 +16,7 @@ import com.robcloud.bloodpressure.data.bpCategory
 import com.robcloud.bloodpressure.data.groupIntoSittings
 import com.robcloud.bloodpressure.data.timeOfDayAverages
 import com.robcloud.bloodpressure.ui.history.categoryColor as statusColor
+import com.robcloud.bloodpressure.ui.theme.StatusColorsOnLight
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -60,10 +61,10 @@ object ReportPdf {
     private const val COLOR_NOTE = 0xFF7E57C2.toInt()
 
     // Delegates to ui/history/ReadingsTable.kt's categoryColor (backed by ui/theme/Color.kt's
-    // StatusLow/StatusNormal/StatusElevated/StatusHigh) instead of keeping a separate copy of the
+    // StatusColorsOnLight, as the page is white) instead of keeping a separate copy of the
     // mapping, so a reading can't end up shown in a different shade in the report than everywhere
     // else in the app. internal (not private) so ReportPdfCategoryColorTest can check that holds.
-    internal fun categoryColor(category: BpCategory): Int = statusColor(category).toArgb()
+    internal fun categoryColor(category: BpCategory): Int = statusColor(category, StatusColorsOnLight).toArgb()
 
     /**
      * Writes the report PDF into the app cache and returns a FileProvider content Uri for sharing.

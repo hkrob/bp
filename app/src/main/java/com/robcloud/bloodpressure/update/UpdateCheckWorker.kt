@@ -1,12 +1,25 @@
 package com.robcloud.bloodpressure.update
 
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.robcloud.bloodpressure.BuildConfig
 import kotlinx.coroutines.CancellationException
 
 private const val MAX_ATTEMPTS = 3
+
+/**
+ * Whether a background check should go on to download and install what it found. Not while the app
+ * is on screen: installing closes it without warning, in the middle of whatever is being typed (the
+ * Reading tab's banner offers the update instead). And a fresh download waits for an unmetered network.
+ */
+internal fun shouldInstallInBackground(
+    allowed: Boolean,
+    appOnScreen: Boolean,
+    downloaded: Boolean,
+    metered: Boolean
+): Boolean = allowed && !appOnScreen && (downloaded || !metered)
 
 class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -17,9 +30,19 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
                 store.saveLatestRelease(latest)
                 // Download and install it too, when allowed: from Android 12 that usually completes
                 // without the user doing anything (see ApkInstaller).
-                if (store.autoInstall && ApkInstaller.canInstall(applicationContext)) {
+                val connectivity = applicationContext.getSystemService(ConnectivityManager::class.java)
+                val proceed = shouldInstallInBackground(
+                    allowed = store.autoInstall && ApkInstaller.canInstall(applicationContext),
+                    appOnScreen = ApkInstaller.isForeground(),
+                    downloaded = UpdateManager.isDownloaded(applicationContext, latest),
+                    metered = connectivity.isActiveNetworkMetered
+                )
+                if (proceed) {
                     val file = UpdateManager.download(applicationContext, latest) {}
-                    ApkInstaller.install(applicationContext, file, latest.versionName)
+                    // Asked again: the app may have been opened during the download.
+                    if (!ApkInstaller.isForeground()) {
+                        UpdateManager.install(applicationContext, file, latest.versionName)
+                    }
                 }
             } else {
                 store.clearLatestRelease()
