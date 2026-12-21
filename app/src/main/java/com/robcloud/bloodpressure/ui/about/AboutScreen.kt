@@ -84,7 +84,7 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val FEEDBACK_EMAIL = "android.bp@robcloud.qzz.io"
+private const val FEEDBACK_EMAIL = "android.bp@robcloud.org"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
@@ -97,6 +97,7 @@ private val CHANGELOG = listOf(
         "The form scrolls clear of the keyboard, and the chart zooms in on your range instead of starting at zero.",
         "Fixed: turning the phone lost changes in the edit and reminder windows, and the Log forgot its filters whenever you left it.",
         "Import and Export CSV are now in the menu at the top of the History tab.",
+        "Fixed: Send feedback wrote to an address that no longer exists.",
     ),
     "2.12.0" to listOf(
         "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
@@ -437,7 +438,7 @@ private fun UpdateSection(viewModel: UpdateViewModel) {
 }
 
 /**
- * Where the Add reading tab's "Scan reading" photo import sends the photo — any number of saved
+ * Where the Reading tab's "Scan reading" photo import sends the photo — any number of saved
  * servers (see [VisionServerStore]), self-hosted or a cloud provider's free tier, switched between
  * freely. Reads the store directly for the same reason [BackupSection] does: About has no
  * ViewModel of its own and is recomposed fresh on every visit, so a plain read always reflects the
