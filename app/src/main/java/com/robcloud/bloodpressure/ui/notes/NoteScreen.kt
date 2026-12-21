@@ -92,11 +92,9 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Text(text = "Add note", style = MaterialTheme.typography.headlineMedium)
-
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { showDatePickerFor(context, state.date, viewModel::updateDate) },

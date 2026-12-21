@@ -6,9 +6,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -132,40 +135,33 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
             modifier = Modifier.fillMaxSize(),
             header = {
                 Column {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("History", style = MaterialTheme.typography.headlineMedium)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                SyncButton(
-                                    state,
-                                    onClick = {
-                                        if (!state.backup.configured || state.backup.needsRelink) {
-                                            pickBackupFolder()
-                                        } else {
-                                            viewModel.syncNow()
-                                        }
+                    Column(Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        // Pulled out by the text button's own padding, to line up with the text below.
+                        Row(Modifier.offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically) {
+                            SyncButton(
+                                state,
+                                onClick = {
+                                    if (!state.backup.configured || state.backup.needsRelink) {
+                                        pickBackupFolder()
+                                    } else {
+                                        viewModel.syncNow()
                                     }
-                                )
-                                IconButton(onClick = { viewModel.generateReport() }) {
-                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share PDF report")
                                 }
-                                CsvMenu(
-                                    onImport = { importLauncher.launch(arrayOf("*/*")) },
-                                    onExport = { exportDialogOpen = true }
-                                )
+                            )
+                            if (state.backup.configured && !state.backup.needsRelink && !state.syncing) {
+                                TextButton(onClick = pickBackupFolder) { Text("Change folder") }
                             }
+                            Spacer(Modifier.weight(1f).padding(end = 12.dp))
+                            IconButton(onClick = { viewModel.generateReport() }) {
+                                Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share PDF report")
+                            }
+                            CsvMenu(
+                                onImport = { importLauncher.launch(arrayOf("*/*")) },
+                                onExport = { exportDialogOpen = true }
+                            )
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SyncStatusLine(state, Modifier.weight(1f))
-                            if (state.backup.configured && !state.backup.needsRelink && !state.syncing) {
-                                TextButton(onClick = pickBackupFolder) { Text("Change") }
-                            }
-                        }
+                        SyncStatusLine(state)
 
                         EqualWidthSegmentedRow(
                             options = Period.entries,
@@ -234,15 +230,16 @@ private fun PeriodStatsRow(readings: List<Reading>) {
     val irregularCount = remember(readings) { readings.count { it.irregularHeartbeat } }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
+        // Flows, so with large text the category moves to its own line instead of squeezing the numbers.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
+            Column {
                 Text("Average", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.Bottom) {
+                FlowRow(itemVerticalAlignment = Alignment.Bottom) {
                     Text(
                         "${avg.systolic}/${avg.diastolic}",
                         style = MaterialTheme.typography.titleMedium,
@@ -288,7 +285,7 @@ private fun PeriodStatsRow(readings: List<Reading>) {
 private fun TimeOfDayAverage(label: String, avg: Averages, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.Bottom) {
+        FlowRow(itemVerticalAlignment = Alignment.Bottom) {
             Text(
                 "${avg.systolic}/${avg.diastolic}",
                 style = MaterialTheme.typography.titleSmall,

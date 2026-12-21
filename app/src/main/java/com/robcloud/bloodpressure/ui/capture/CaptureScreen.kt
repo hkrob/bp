@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -227,14 +228,9 @@ fun CaptureScreen(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Text(
-                text = "New reading",
-                style = MaterialTheme.typography.headlineMedium
-            )
-
             // Hidden until a scan server is set up (About tab) — showing a button that can only
             // ever error with "set up a scan server first" isn't worth the space on this form.
             if (state.scanAvailable) {
@@ -530,10 +526,10 @@ private fun LastReadingCard(reading: Reading, previous: Reading?, savePulse: Int
                 .padding(start = 16.dp + ACCENT_BAR_WIDTH, top = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     "Last reading",
@@ -546,7 +542,7 @@ private fun LastReadingCard(reading: Reading, previous: Reading?, savePulse: Int
                     color = accent
                 )
             }
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(itemVerticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     "${reading.systolicMmHg}/${reading.diastolicMmHg}",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
