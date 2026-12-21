@@ -43,6 +43,6 @@ fun backupBannerMessage(status: BackupStatus, now: Instant): String? = when {
         "Backups have been failing for over a day" +
             (status.lastError?.trimEnd('.')?.let { ": $it." } ?: ".") + " See the History tab."
     status.localOnly ->
-        "Backup folder is local storage — won't survive device loss. Tap Change in the History tab to pick a cloud folder."
+        "Backup folder is local storage — won't survive device loss. Tap Change folder in the History tab to pick a cloud folder."
     else -> null
 }

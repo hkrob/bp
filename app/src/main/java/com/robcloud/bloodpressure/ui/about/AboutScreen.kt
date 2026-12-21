@@ -88,6 +88,11 @@ private const val FEEDBACK_EMAIL = "android.bp@robcloud.org"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
+    "2.14.0" to listOf(
+        "The tabs are now a bar along the bottom, within reach of your thumb and all visible at once. With the phone on its side they move to the left edge.",
+        "Tapping a reminder opens the Reading tab, whichever tab you used last.",
+        "Fixed: with very large text, the average on the History tab was squeezed into a column of single letters.",
+    ),
     "2.13.0" to listOf(
         "Automatic updates now download over Wi-Fi only. One you didn't confirm is no longer downloaded again at every check, and cancelling one no longer leaves About stuck on Installing.",
         "Reading colours are now easy to read on every background. Amber on white, and red on the widget, were very hard to make out. The PDF report uses the clearer colours too.",
@@ -101,11 +106,6 @@ private val CHANGELOG = listOf(
     "2.12.1" to listOf(
         "Fixed: an automatic update could close the app while you were using it, losing a reading you were entering. Updates now wait until you've left the app.",
     ),
-    "2.12.0" to listOf(
-        "Updates now install by themselves: the background check downloads a new version and installs it, and from Android 12 that usually needs no tap at all. Android may ask you to confirm the first one. Turn it off under About → Updates.",
-        "Tapping Download & install now installs straight away, without a second Install tap, once Android allows BP Tracker to install apps.",
-        "A downloaded update is checked against BP Tracker's own signing key before it's installed, so a wrong file is refused with a clear reason.",
-    ),
 )
 
 @Composable
@@ -114,11 +114,9 @@ fun AboutScreen(updateViewModel: UpdateViewModel = viewModel()) {
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("About", style = MaterialTheme.typography.headlineMedium)
-
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("BP Tracker", style = MaterialTheme.typography.titleLarge)
             Text(

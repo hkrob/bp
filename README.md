@@ -32,7 +32,8 @@ Access Framework — no account sign-in inside the app.
 - Dense text log of readings and notes with arm filters and edit/delete. A delete can be undone
   from its confirmation message.
 - Daily reminders at one or more times, kept at the same local time across daylight-saving
-  changes, time-zone changes and clock changes. The app warns you when notifications are blocked.
+  changes, time-zone changes and clock changes. Tapping one opens the
+  Reading tab. The app warns you when notifications are blocked.
 - Automatic CSV backup to a folder you choose, with daily snapshots (see below).
 - CSV import/export and a shareable PDF "doctor's report".
 - Home-screen widget showing the last reading, coloured by its category (white for normal) and
@@ -62,7 +63,7 @@ Access Framework — no account sign-in inside the app.
   same folder again and syncing carries on.
 - **Warnings.** The Reading tab shows a warning when there is no backup folder, when the
   folder is only on-device storage, when access was lost, or when backups have been failing for
-  more than a day. **Change** (next to the status line on the History tab) moves the backup to
+  more than a day. **Change folder** (at the top of the History tab) moves the backup to
   another folder.
 
 ## Build

@@ -29,6 +29,11 @@ fun appLaunchIntent(context: Context): Intent =
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
+private const val EXTRA_OPEN_READING = "open_reading"
+
+/** True for the intent of a tapped reminder, which should land on the Reading tab. */
+fun Intent.opensReading(): Boolean = getBooleanExtra(EXTRA_OPEN_READING, false)
+
 object NotificationHelper {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -62,7 +67,11 @@ object NotificationHelper {
         if (!canShowReminders(context)) return
 
         val pendingIntent = PendingIntent.getActivity(
-            context, REMINDER_REQUEST_CODE, appLaunchIntent(context),
+            context, REMINDER_REQUEST_CODE,
+            // Single top, so an app that is already open is told about the tap (onNewIntent).
+            appLaunchIntent(context)
+                .putExtra(EXTRA_OPEN_READING, true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
