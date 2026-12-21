@@ -23,14 +23,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
 import com.patrykandpatrick.vico.compose.cartesian.axis.rememberAxisLabelComponent
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
 import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
 import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
@@ -40,12 +43,15 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
 import com.patrykandpatrick.vico.compose.cartesian.rememberVicoScrollState
 import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.component.rememberShapeComponent
+import com.patrykandpatrick.vico.compose.common.data.ExtraStore
 import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.ui.theme.LocalChartColors
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.ceil
+import kotlin.math.floor
 
 private val axisDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
 
@@ -59,6 +65,28 @@ private fun xValue(instant: Instant, zone: ZoneId): Double {
     val zoned = instant.atZone(zone)
     val raw = zoned.toLocalDate().toEpochDay() + zoned.toLocalTime().toSecondOfDay() / 86_400.0
     return Math.round(raw * 10_000.0) / 10_000.0
+}
+
+/**
+ * The y-axis span for values from [min] to [max]: whole tens with a little room either side.
+ * Starting at zero squashed every line into the top half of the chart and hid the day-to-day changes.
+ */
+internal fun chartYRange(min: Double, max: Double): ClosedFloatingPointRange<Double> {
+    val low = (floor((min - 5) / 10) * 10).coerceAtLeast(0.0)
+    val high = ceil((max + 5) / 10) * 10
+    return low..high
+}
+
+private val chartRangeProvider = object : CartesianLayerRangeProvider {
+    override fun getMinY(minY: Double, maxY: Double, extraStore: ExtraStore) = chartYRange(minY, maxY).start
+    override fun getMaxY(minY: Double, maxY: Double, extraStore: ExtraStore) = chartYRange(minY, maxY).endInclusive
+}
+
+/** What a screen reader says for the chart, which is otherwise silent. */
+internal fun chartDescription(readings: List<Reading>): String {
+    fun span(value: (Reading) -> Int) = "${readings.minOf(value)} to ${readings.maxOf(value)}"
+    return "Chart of ${pluralize(readings.size, "reading")}. Systolic ${span { it.systolicMmHg }}, " +
+        "diastolic ${span { it.diastolicMmHg }}, heart rate ${span { it.heartRateBpm }}."
 }
 
 @Composable
@@ -114,11 +142,13 @@ fun ReadingsChart(readings: List<Reading>, modifier: Modifier = Modifier) {
         )
     }
 
+    val description = remember(sorted) { chartDescription(sorted) }
     Column(modifier = modifier) {
         CartesianChartHost(
             chart = rememberCartesianChart(
                 rememberLineCartesianLayer(
-                    LineCartesianLayer.LineProvider.series(dataLines)
+                    LineCartesianLayer.LineProvider.series(dataLines),
+                    rangeProvider = chartRangeProvider
                 ),
                 startAxis = VerticalAxis.rememberStart(
                     label = rememberAxisLabelComponent(
@@ -138,6 +168,7 @@ fun ReadingsChart(readings: List<Reading>, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(220.dp)
+                .semantics { contentDescription = description }
                 .drawWithContent {
                     clipRect(right = size.width * reveal.value) { this@drawWithContent.drawContent() }
                 },

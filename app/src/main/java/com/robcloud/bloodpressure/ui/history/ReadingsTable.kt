@@ -21,18 +21,21 @@ import com.robcloud.bloodpressure.data.averageOf
 import com.robcloud.bloodpressure.data.bpCategory
 import com.robcloud.bloodpressure.data.groupIntoSittings
 import com.robcloud.bloodpressure.ui.Formatters
-import com.robcloud.bloodpressure.ui.theme.StatusElevated
-import com.robcloud.bloodpressure.ui.theme.StatusHigh
-import com.robcloud.bloodpressure.ui.theme.StatusLow
-import com.robcloud.bloodpressure.ui.theme.StatusNormal
+import com.robcloud.bloodpressure.ui.theme.LocalStatusColors
+import com.robcloud.bloodpressure.ui.theme.StatusColors
 
-fun categoryColor(category: BpCategory) = when (category) {
-    BpCategory.LOW -> StatusLow
-    BpCategory.NORMAL -> StatusNormal
-    BpCategory.ELEVATED, BpCategory.STAGE_1 -> StatusElevated
-    BpCategory.STAGE_2, BpCategory.CRISIS -> StatusHigh
+/** The one mapping from category to colour; the PDF report and the widget pass their own [colors]. */
+fun categoryColor(category: BpCategory, colors: StatusColors) = when (category) {
+    BpCategory.LOW -> colors.low
+    BpCategory.NORMAL -> colors.normal
+    BpCategory.ELEVATED, BpCategory.STAGE_1 -> colors.elevated
+    BpCategory.STAGE_2, BpCategory.CRISIS -> colors.high
 }
 
+@Composable
+fun categoryColor(category: BpCategory) = categoryColor(category, LocalStatusColors.current)
+
+@Composable
 fun readingStatusColor(reading: Reading) = categoryColor(reading.bpCategory())
 
 /** Marks a reading the monitor flagged as having an irregular heartbeat. */

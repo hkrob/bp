@@ -8,9 +8,9 @@ Access Framework — no account sign-in inside the app.
 
 ## Screenshots
 
-| Add reading | History | Log | About | Console theme |
+| Reading | History | Log | About | Console theme |
 |:---:|:---:|:---:|:---:|:---:|
-| <img src="screenshots/01-add-reading.png" width="170" alt="Add reading tab"> | <img src="screenshots/02-history.png" width="170" alt="History tab with trend chart"> | <img src="screenshots/03-log.png" width="170" alt="Log tab"> | <img src="screenshots/04-about.png" width="170" alt="About tab with update check"> | <img src="screenshots/05-console-theme.png" width="170" alt="Console theme"> |
+| <img src="screenshots/01-add-reading.png" width="170" alt="Reading tab"> | <img src="screenshots/02-history.png" width="170" alt="History tab with trend chart"> | <img src="screenshots/03-log.png" width="170" alt="Log tab"> | <img src="screenshots/04-about.png" width="170" alt="About tab with update check"> | <img src="screenshots/05-console-theme.png" width="170" alt="Console theme"> |
 | Entry form with irregular-heartbeat flag | Averages, morning/evening split and trend chart | Readings and notes in one time-ordered list | Backup status and in-app update check | Readings grouped into sittings |
 
 *Screenshots use demo data, not real readings. They were taken from a debug build (hence the
@@ -25,7 +25,7 @@ Access Framework — no account sign-in inside the app.
   marked Low, and you can record that the monitor flagged an irregular heartbeat. A half-entered
   reading or note survives Android closing the app in the background.
 - Notes (medication changes, check-ups, samples) alongside readings, plus one-tap
-  "Medication taken" notes that record the time the dose was taken.
+  "Medication taken" notes that record the time the dose was taken, with an Undo.
 - History with period filters (month, quarter, year, since last check-up, all time), averages
   (overall, and mornings vs afternoons & evenings), and a trend chart. Readings taken within
   10 minutes of each other are grouped into a sitting with its own average.
@@ -60,7 +60,7 @@ Access Framework — no account sign-in inside the app.
 - **Moving to a new phone.** Android's own backup restores the database and settings but not the
   app's permission to use the folder. The app notices this and asks you to **Re-link**: pick the
   same folder again and syncing carries on.
-- **Warnings.** The Add reading tab shows a warning when there is no backup folder, when the
+- **Warnings.** The Reading tab shows a warning when there is no backup folder, when the
   folder is only on-device storage, when access was lost, or when backups have been failing for
   more than a day. **Change** (next to the status line on the History tab) moves the backup to
   another folder.

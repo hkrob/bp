@@ -34,6 +34,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
             android:theme="@style/Theme.BloodPressureApp">
             <intent-filter>
@@ -42,7 +43,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Shares the generated report PDF (cache/reports) via the system share sheet. -->
         <receiver android:name=".update.InstallResultReceiver" android:exported="false" />
         <receiver android:name=".update.UpdatedReceiver" android:exported="false">
             <intent-filter>
@@ -50,6 +50,7 @@
             </intent-filter>
         </receiver>
 
+        <!-- Shares the generated report PDF (cache/reports) via the system share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

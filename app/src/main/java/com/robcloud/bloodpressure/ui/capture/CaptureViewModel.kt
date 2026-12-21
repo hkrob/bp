@@ -52,7 +52,7 @@ data class CaptureUiState(
     val takenAtEdited: Boolean = false,
     val errorMessage: String? = null,
     val justSaved: Boolean = false,
-    val medicationSaved: Boolean = false,
+    val savedMedication: Note? = null,
     /** Whether a scan server is configured — the screen hides the scan buttons until it is. */
     val scanAvailable: Boolean = false,
     /** One-shot: a scan just filled in one or more fields, which the screen should call out. */
@@ -251,16 +251,15 @@ class CaptureViewModel(
         savingMedication = true
         viewModelScope.launch {
             try {
-                noteDao.insert(
-                    Note(
-                        date = zoned.toLocalDate(),
-                        noteType = NoteType.MEDICATION_TAKEN,
-                        details = "",
-                        time = zoned.toLocalTime().withSecond(0).withNano(0)
-                    )
+                val note = Note(
+                    date = zoned.toLocalDate(),
+                    noteType = NoteType.MEDICATION_TAKEN,
+                    details = "",
+                    time = zoned.toLocalTime().withSecond(0).withNano(0)
                 )
+                noteDao.insert(note)
                 BackupSyncWorker.enqueue(app)
-                update { it.copy(medicationSaved = true) }
+                update { it.copy(savedMedication = note) }
             } finally {
                 savingMedication = false
             }
@@ -318,7 +317,14 @@ class CaptureViewModel(
 
     fun consumeSavedFlag() = update { it.copy(justSaved = false) }
 
-    fun consumeMedicationSavedFlag() = update { it.copy(medicationSaved = false) }
+    fun consumeSavedMedication() = update { it.copy(savedMedication = null) }
+
+    fun undoMedicationTaken(note: Note) {
+        viewModelScope.launch {
+            noteDao.deleteWithTombstone(note.id)
+            BackupSyncWorker.enqueue(app)
+        }
+    }
 
     fun consumeCrisisWarning() = update { it.copy(crisisBp = null) }
 

@@ -1,6 +1,7 @@
 package com.robcloud.bloodpressure.ui
 
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -16,24 +17,25 @@ object Formatters {
     private val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     private val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
-    /** Compact "d MMM, h:mm a" — no year, for dense one-line-per-reading layouts. */
-    private val dateTimeNoYearFormatter = DateTimeFormatter.ofPattern("d MMM, h:mm a")
-    private val dateTimeShortYearFormatter = DateTimeFormatter.ofPattern("d MMM yy, h:mm a")
+    /** Compact dates — no year, for dense one-line-per-reading layouts. */
+    private val dateNoYearFormatter = DateTimeFormatter.ofPattern("d MMM")
+    private val dateShortYearFormatter = DateTimeFormatter.ofPattern("d MMM yy")
 
     private fun local(instant: Instant): ZonedDateTime = instant.atZone(ZoneId.systemDefault())
 
     fun dateTime(instant: Instant): String = dateTimeFormatter.format(local(instant))
     fun date(instant: Instant): String = dateFormatter.format(local(instant))
     fun time(instant: Instant): String = timeFormatter.format(local(instant))
+    fun time(time: LocalTime): String = timeFormatter.format(time)
 
     /** Omits the year for this year's readings; older ones get a two-digit year so rows stay unambiguous. */
     fun dateTimeCompact(instant: Instant): String {
         val zoned = local(instant)
         val formatter = if (zoned.year == ZonedDateTime.now(zoned.zone).year) {
-            dateTimeNoYearFormatter
+            dateNoYearFormatter
         } else {
-            dateTimeShortYearFormatter
+            dateShortYearFormatter
         }
-        return formatter.format(zoned)
+        return "${formatter.format(zoned)}, ${timeFormatter.format(zoned)}"
     }
 }

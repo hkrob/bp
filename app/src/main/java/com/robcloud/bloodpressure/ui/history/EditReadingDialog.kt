@@ -22,7 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,14 +47,14 @@ fun EditReadingDialog(
     onDelete: (Reading) -> Unit
 ) {
     val context = LocalContext.current
-    var systolic by remember { mutableStateOf(reading.systolicMmHg.toString()) }
-    var diastolic by remember { mutableStateOf(reading.diastolicMmHg.toString()) }
-    var heartRate by remember { mutableStateOf(reading.heartRateBpm.toString()) }
-    var arm by remember { mutableStateOf(reading.arm) }
-    var irregularHeartbeat by remember { mutableStateOf(reading.irregularHeartbeat) }
-    var takenAt by remember { mutableStateOf(reading.takenAt) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var systolic by rememberSaveable { mutableStateOf(reading.systolicMmHg.toString()) }
+    var diastolic by rememberSaveable { mutableStateOf(reading.diastolicMmHg.toString()) }
+    var heartRate by rememberSaveable { mutableStateOf(reading.heartRateBpm.toString()) }
+    var arm by rememberSaveable { mutableStateOf(reading.arm) }
+    var irregularHeartbeat by rememberSaveable { mutableStateOf(reading.irregularHeartbeat) }
+    var takenAt by rememberSaveable { mutableStateOf(reading.takenAt) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     if (confirmDelete) {
         AlertDialog(

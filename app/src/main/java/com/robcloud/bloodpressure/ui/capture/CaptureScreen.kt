@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingFlat
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CalendarToday
@@ -28,23 +30,23 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,20 +55,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import com.robcloud.bloodpressure.update.UpdateViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +81,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.robcloud.bloodpressure.data.Arm
+import com.robcloud.bloodpressure.data.BpCategory
 import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.data.bpCategory
 import com.robcloud.bloodpressure.ocr.ScanStage
@@ -87,20 +90,23 @@ import com.robcloud.bloodpressure.ui.DIASTOLIC_MAX
 import com.robcloud.bloodpressure.ui.EqualWidthSegmentedRow
 import com.robcloud.bloodpressure.ui.Formatters
 import com.robcloud.bloodpressure.ui.SYSTOLIC_MAX
-import com.robcloud.bloodpressure.ui.isFieldComplete
 import com.robcloud.bloodpressure.ui.history.categoryColor
+import com.robcloud.bloodpressure.ui.isFieldComplete
 import com.robcloud.bloodpressure.ui.showDatePicker
 import com.robcloud.bloodpressure.ui.showTimePicker
-import com.robcloud.bloodpressure.ui.theme.StatusHigh
-import com.robcloud.bloodpressure.ui.theme.StatusNormal
+import com.robcloud.bloodpressure.ui.theme.LocalStatusColors
+import com.robcloud.bloodpressure.update.UpdateViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaptureScreen(
+    onOpenHistory: () -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: CaptureViewModel = viewModel(),
     updateViewModel: UpdateViewModel = viewModel()
 ) {
@@ -109,8 +115,10 @@ fun CaptureScreen(
     val lastReading by viewModel.lastReading.collectAsState()
     val previousReading by viewModel.previousReading.collectAsState()
     val cachedRelease by updateViewModel.cachedRelease.collectAsState()
-    var updateBannerDismissed by remember { mutableStateOf(false) }
-    var backupBannerDismissed by remember { mutableStateOf(false) }
+    // What was dismissed, not just that something was: a newer version, or a different backup
+    // problem, still gets its banner.
+    var dismissedUpdate by rememberSaveable { mutableStateOf<String?>(null) }
+    var dismissedBackupBanner by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
@@ -121,8 +129,9 @@ fun CaptureScreen(
     val heartRateFocus = remember { FocusRequester() }
 
     // Holds the Uri the camera was asked to write to, between launching it and getting the
-    // success/failure callback — TakePicture() doesn't hand the Uri back itself.
-    var pendingPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    // success/failure callback — TakePicture() doesn't hand the Uri back itself. Saveable, because
+    // Android may recreate this Activity while the camera is in front of it.
+    var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val takePhotoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         if (success) pendingPhotoUri?.let(viewModel::scanReading)
     }
@@ -161,10 +170,16 @@ fun CaptureScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.uiState.map { it.medicationSaved }.distinctUntilChanged().filter { it }.collect {
-            viewModel.consumeMedicationSavedFlag()
+        viewModel.uiState.map { it.savedMedication }.distinctUntilChanged().filterNotNull().collect { note ->
+            viewModel.consumeSavedMedication()
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            snackbarHostState.showSnackbar("Medication taken noted")
+            // One tap records a dose, so one tap has to be able to take it back.
+            val result = snackbarHostState.showSnackbar(
+                "Medication taken at ${Formatters.time(note.time)} noted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoMedicationTaken(note)
         }
     }
 
@@ -363,26 +378,34 @@ fun CaptureScreen(
             }
 
             // Update banner — only visible when a newer version was found and not yet dismissed.
-            if (cachedRelease != null && !updateBannerDismissed) {
-                UpdateAvailableBanner(
-                    versionName = cachedRelease!!.versionName,
-                    onDismiss = { updateBannerDismissed = true }
+            cachedRelease?.versionName?.takeIf { it != dismissedUpdate }?.let { version ->
+                ActionBanner(
+                    message = "Version $version is available",
+                    actionLabel = "View update",
+                    onAction = onOpenAbout,
+                    onDismiss = { dismissedUpdate = version },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
             // Backup-at-risk banner — no folder, lost access, failing syncs, or on-device only.
-            val backupBanner = state.backupBanner
-            if (!backupBannerDismissed && backupBanner != null) {
-                BackupWarningBanner(message = backupBanner, onDismiss = { backupBannerDismissed = true })
+            state.backupBanner?.takeIf { it != dismissedBackupBanner }?.let { message ->
+                ActionBanner(
+                    message = message,
+                    actionLabel = "Open History",
+                    onAction = onOpenHistory,
+                    onDismiss = { dismissedBackupBanner = message },
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
             }
 
             // Reference only — kept below the entry fields so capturing a reading never needs a scroll.
             lastReading?.let { LastReadingCard(it, previousReading, savePulse) }
         }
 
-        SnackbarHost(hostState = snackbarHostState) { data ->
-            Snackbar(modifier = Modifier.padding(16.dp)) { Text(data.visuals.message) }
-        }
+        SnackbarHost(hostState = snackbarHostState)
     }
 }
 
@@ -452,49 +475,25 @@ fun IrregularHeartbeatCheckbox(checked: Boolean, onCheckedChange: (Boolean) -> U
     }
 }
 
+/** A notice with a button that goes where it can be dealt with. */
 @Composable
-private fun UpdateAvailableBanner(versionName: String, onDismiss: () -> Unit) {
+private fun ActionBanner(
+    message: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    onDismiss: () -> Unit,
+    containerColor: Color,
+    contentColor: Color
+) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "Update available: v$versionName — see About tab",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = onDismiss) {
-                Text("Dismiss", color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
-        }
-    }
-}
-
-@Composable
-private fun BackupWarningBanner(message: String, onDismiss: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f)
-            )
-            TextButton(onClick = onDismiss) {
-                Text("Dismiss", color = MaterialTheme.colorScheme.onErrorContainer)
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 4.dp)) {
+            Text(message, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+            Row(Modifier.align(Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text("Dismiss", color = contentColor) }
+                TextButton(onClick = onAction) { Text(actionLabel, color = contentColor) }
             }
         }
     }
@@ -573,15 +572,19 @@ private fun LastReadingCard(reading: Reading, previous: Reading?, savePulse: Int
 private fun TrendRow(latest: Reading, previous: Reading) {
     val sysDelta = latest.systolicMmHg - previous.systolicMmHg
     val diaDelta = latest.diastolicMmHg - previous.diastolicMmHg
+    // Red for up and green for down only fits readings that are normal or high: with a low one on
+    // either side, falling further isn't good news.
+    val low = latest.bpCategory() == BpCategory.LOW || previous.bpCategory() == BpCategory.LOW
+    val neutral = MaterialTheme.colorScheme.onPrimaryContainer
     val (icon, tint) = when {
-        sysDelta > 0 -> Icons.Filled.ArrowUpward to StatusHigh
-        sysDelta < 0 -> Icons.Filled.ArrowDownward to StatusNormal
-        else -> Icons.AutoMirrored.Filled.TrendingFlat to MaterialTheme.colorScheme.onPrimaryContainer
+        sysDelta > 0 -> Icons.Filled.ArrowUpward to (if (low) neutral else LocalStatusColors.current.high)
+        sysDelta < 0 -> Icons.Filled.ArrowDownward to (if (low) neutral else LocalStatusColors.current.normal)
+        else -> Icons.AutoMirrored.Filled.TrendingFlat to neutral
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
         Text(
-            "${signed(sysDelta)}/${signed(diaDelta)} mmHg vs last reading",
+            "${signed(sysDelta)}/${signed(diaDelta)} mmHg vs the one before",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
@@ -607,7 +610,7 @@ private fun CrisisWarningDialog(bp: String, onDismiss: () -> Unit) {
                 Text(
                     "Very high reading",
                     style = MaterialTheme.typography.titleLarge,
-                    color = StatusHigh
+                    color = LocalStatusColors.current.high
                 )
                 Text(
                     "$bp mmHg is in the hypertensive crisis range (180+ systolic or " +

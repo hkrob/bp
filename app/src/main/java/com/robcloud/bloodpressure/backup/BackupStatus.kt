@@ -31,7 +31,7 @@ fun BackupFolderStore.status(): BackupStatus = BackupStatus(
 private val FAILING_BANNER_AFTER: Duration = Duration.ofHours(24)
 
 /**
- * Text for the Add reading tab's backup warning, or null when the backup is healthy. The most
+ * Text for the Reading tab's backup warning, or null when the backup is healthy. The most
  * serious problem wins: no folder, lost access, a day of failed syncs, then local-only storage.
  */
 fun backupBannerMessage(status: BackupStatus, now: Instant): String? = when {

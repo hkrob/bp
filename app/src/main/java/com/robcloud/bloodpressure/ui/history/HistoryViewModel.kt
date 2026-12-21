@@ -36,11 +36,12 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-enum class Period(val label: String) {
+/** [shortLabel] is for the period picker, where the full name was cut off ("Since Che…"). */
+enum class Period(val label: String, val shortLabel: String = label) {
     MONTH("Month"),
     QUARTER("Quarter"),
     YEAR("Year"),
-    SINCE_CHECKUP("Since Check Up"),
+    SINCE_CHECKUP("Since Check Up", shortLabel = "Check-up"),
     ALL("All time")
 }
 
@@ -326,7 +327,7 @@ sealed interface Undo {
 /** A snackbar message; with [undo], the snackbar offers an Undo action. */
 data class UserMessage(val text: String, val undo: Undo? = null)
 
-private fun pluralize(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"
+internal fun pluralize(count: Int, noun: String): String = "$count $noun${if (count == 1) "" else "s"}"
 
 internal fun importMessage(newReadings: Int, newNotes: Int, alreadyHere: Int, unreadable: Int): String {
     val main = if (newReadings + newNotes == 0) {

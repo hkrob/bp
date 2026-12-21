@@ -27,24 +27,49 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.robcloud.bloodpressure.data.DEFAULT_NOTE_TIME
 import com.robcloud.bloodpressure.data.NOTE_DETAILS_MAX_LENGTH
 import com.robcloud.bloodpressure.data.Note
 import com.robcloud.bloodpressure.data.NoteType
 import com.robcloud.bloodpressure.ui.showDatePickerFor
 import com.robcloud.bloodpressure.ui.showTimePickerFor
+import com.robcloud.bloodpressure.ui.validateTakenAt
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 private val editNoteDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 private val editNoteTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+
+/** This note with the dialog's values; only Medication Taken has a [time] that means anything. */
+internal fun Note.edited(date: LocalDate, noteType: NoteType, details: String, time: LocalTime): Note = copy(
+    date = date,
+    noteType = noteType,
+    details = details.trim(),
+    time = when (noteType) {
+        NoteType.MEDICATION_TAKEN -> time
+        this.noteType -> this.time
+        else -> DEFAULT_NOTE_TIME
+    }
+)
+
+/** Error message if [note] can't be saved, else null. */
+internal fun validateNote(note: Note, zone: ZoneId, now: Instant = Instant.now()): String? = when {
+    // Medication Taken stands on its own (type + time say it all); the rest is free text.
+    note.noteType != NoteType.MEDICATION_TAKEN ->
+        if (note.details.isEmpty()) "Enter some details for the note" else null
+    else -> validateTakenAt(note.date.atTime(note.time).atZone(zone).toInstant(), now)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,13 +80,13 @@ fun EditNoteDialog(
     onDelete: (Note) -> Unit
 ) {
     val context = LocalContext.current
-    var date by remember { mutableStateOf(note.date) }
-    var time by remember { mutableStateOf(note.time) }
-    var noteType by remember { mutableStateOf(note.noteType) }
-    var details by remember { mutableStateOf(note.details) }
+    var date by rememberSaveable { mutableStateOf(note.date) }
+    var time by rememberSaveable { mutableStateOf(note.time) }
+    var noteType by rememberSaveable { mutableStateOf(note.noteType) }
+    var details by rememberSaveable { mutableStateOf(note.details) }
     var typeMenuExpanded by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     if (confirmDelete) {
         AlertDialog(
@@ -148,7 +173,10 @@ fun EditNoteDialog(
                             DropdownMenuItem(
                                 text = { Text(type.label) },
                                 onClick = {
+                                    // Its old time is only a sort key, not when a dose was taken.
+                                    if (type == NoteType.MEDICATION_TAKEN && note.noteType != type) time = nowMinute()
                                     noteType = type
+                                    errorMessage = null
                                     typeMenuExpanded = false
                                 }
                             )
@@ -189,12 +217,9 @@ fun EditNoteDialog(
                     Row {
                         TextButton(onClick = onDismiss) { Text("Cancel") }
                         TextButton(onClick = {
-                            val trimmed = details.trim()
-                            if (trimmed.isEmpty() && noteType != NoteType.MEDICATION_TAKEN) {
-                                errorMessage = "Enter some details for the note"
-                            } else {
-                                onSave(note.copy(date = date, noteType = noteType, details = trimmed, time = time))
-                            }
+                            val edited = note.edited(date, noteType, details, time)
+                            val error = validateNote(edited, ZoneId.systemDefault())
+                            if (error != null) errorMessage = error else onSave(edited)
                         }) {
                             Text("Save")
                         }

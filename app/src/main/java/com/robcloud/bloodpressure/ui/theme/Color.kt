@@ -18,17 +18,35 @@ val SurfaceLight = Color(0xFFFFFFFF)
 val BackgroundDark = Color(0xFF0F1513)
 val SurfaceDark = Color(0xFF17201D)
 
-// Reading status colors — used sparingly, only to flag out-of-range values.
-val StatusNormal = Color(0xFF2E7D32)
-val StatusElevated = Color(0xFFF9A825)
-val StatusHigh = Color(0xFFD32F2F)
-// Blue rather than green or red: a low reading is worth noticing but isn't "high".
-val StatusLow = Color(0xFF2F80ED)
+/**
+ * Reading status colors — used sparingly, only to flag out-of-range values. They colour text, so
+ * each set is chosen for at least 4.5:1 contrast on the backgrounds it is used on (see
+ * StatusColorsTest); one mid-tone set for both was unreadable (amber on white is 2:1).
+ */
+data class StatusColors(val low: Color, val normal: Color, val elevated: Color, val high: Color)
+
+// Low is blue rather than green or red: a low reading is worth noticing but isn't "high".
+/** For light backgrounds, including the PDF report's white paper. */
+val StatusColorsOnLight = StatusColors(
+    low = Color(0xFF1A56B0),
+    normal = Color(0xFF1B5E20),
+    elevated = Color(0xFF7A4A00),
+    high = Color(0xFFB3261E)
+)
+
+/** For dark backgrounds, including the home-screen widget's teal. */
+val StatusColorsOnDark = StatusColors(
+    low = Color(0xFF90CAF9),
+    normal = Color(0xFF81C784),
+    elevated = Color(0xFFFFB74D),
+    high = Color(0xFFFFABA5)
+)
 
 // Chart series colors.
 val ChartSystolic = Color(0xFF00695C)
 val ChartDiastolic = Color(0xFF3B6E8F)
-val ChartHeartRate = Color(0xFFEF9A9A)
+val ChartHeartRate = Color(0xFFC75450)
+val ChartHeartRateDark = Color(0xFFEF9A9A)
 val ChartSystolicDark = Color(0xFF80CBC4)
 val ChartDiastolicDark = Color(0xFFA3CDEE)
 

@@ -138,6 +138,7 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                     onValueChange = {},
                     readOnly = true,
                     label = { Text("Note type") },
+                    supportingText = { Text("Shown as [${state.noteType.abbreviation}] in the Log") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuExpanded) },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -158,15 +159,6 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                     }
                 }
             }
-
-            OutlinedTextField(
-                value = state.noteType.abbreviation,
-                onValueChange = {},
-                readOnly = true,
-                enabled = false,
-                label = { Text("Abbreviation") },
-                modifier = Modifier.fillMaxWidth()
-            )
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(

@@ -11,10 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -22,8 +23,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,15 +42,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.robcloud.bloodpressure.data.Averages
+import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.data.averageOf
 import com.robcloud.bloodpressure.data.groupIntoSittings
 import com.robcloud.bloodpressure.data.timeOfDayAverages
-import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.ui.EqualWidthSegmentedRow
 import com.robcloud.bloodpressure.ui.Formatters
-import com.robcloud.bloodpressure.ui.theme.StatusElevated
-import kotlinx.coroutines.flow.filterNotNull
+import com.robcloud.bloodpressure.ui.theme.LocalStatusColors
 import java.time.ZoneId
+import kotlinx.coroutines.flow.filterNotNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,7 +59,8 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
     val pendingReportShare by viewModel.pendingReportShare.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var editingReading by remember { mutableStateOf<Reading?>(null) }
+    // The id, not the reading: it survives rotation, and the reading is looked up when needed.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var exportDialogOpen by rememberSaveable { mutableStateOf(false) }
 
     // Registered through Compose rather than bridged via the Activity, so a result that arrives
@@ -106,17 +108,17 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
         )
     }
 
-    editingReading?.let { reading ->
+    state.allReadings.find { it.id == editingId }?.let { reading ->
         EditReadingDialog(
             reading = reading,
-            onDismiss = { editingReading = null },
+            onDismiss = { editingId = null },
             onSave = { updated ->
                 viewModel.updateReading(updated)
-                editingReading = null
+                editingId = null
             },
             onDelete = { toDelete ->
                 viewModel.deleteReading(toDelete)
-                editingReading = null
+                editingId = null
             }
         )
     }
@@ -126,7 +128,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
         // a large font left the table no height at all.
         ReadingsTable(
             readings = state.readings,
-            onRowClick = { editingReading = it },
+            onRowClick = { editingId = it.id },
             modifier = Modifier.fillMaxSize(),
             header = {
                 Column {
@@ -138,15 +140,6 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
                         ) {
                             Text("History", style = MaterialTheme.typography.headlineMedium)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
-                                    Icon(Icons.Filled.FileUpload, contentDescription = "Import CSV")
-                                }
-                                IconButton(onClick = { exportDialogOpen = true }) {
-                                    Icon(Icons.Filled.FileDownload, contentDescription = "Export CSV")
-                                }
-                                IconButton(onClick = { viewModel.generateReport() }) {
-                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share PDF report")
-                                }
                                 SyncButton(
                                     state,
                                     onClick = {
@@ -156,6 +149,13 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
                                             viewModel.syncNow()
                                         }
                                     }
+                                )
+                                IconButton(onClick = { viewModel.generateReport() }) {
+                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share PDF report")
+                                }
+                                CsvMenu(
+                                    onImport = { importLauncher.launch(arrayOf("*/*")) },
+                                    onExport = { exportDialogOpen = true }
                                 )
                             }
                         }
@@ -170,7 +170,7 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
                         EqualWidthSegmentedRow(
                             options = Period.entries,
                             selected = state.period,
-                            label = { it.label },
+                            label = { it.shortLabel },
                             onSelect = viewModel::selectPeriod
                         )
 
@@ -189,6 +189,21 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
                 .align(Alignment.BottomCenter)
                 .padding(16.dp)
         )
+    }
+}
+
+/** In words: as bare up and down arrows it was a guess which was the import and which the export. */
+@Composable
+private fun CsvMenu(onImport: () -> Unit, onExport: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "Import or export")
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(text = { Text("Import CSV") }, onClick = { open = false; onImport() })
+            DropdownMenuItem(text = { Text("Export CSV") }, onClick = { open = false; onExport() })
+        }
     }
 }
 
@@ -221,10 +236,10 @@ private fun PeriodStatsRow(readings: List<Reading>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text("Average", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.Bottom) {
@@ -280,11 +295,12 @@ private fun TimeOfDayAverage(label: String, avg: Averages, modifier: Modifier = 
                 color = categoryColor(avg.category)
             )
             Text(
-                "  ${avg.heartRate} bpm · ${avg.count}",
+                "  ${avg.heartRate} bpm",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        StatsNote(pluralize(avg.count, "reading"))
     }
 }
 
@@ -331,7 +347,7 @@ private fun SyncStatusLine(state: HistoryUiState, modifier: Modifier = Modifier)
     }
     val color = when {
         backup.needsRelink || (backup.lastError != null && !state.syncing) -> MaterialTheme.colorScheme.error
-        state.isBackupStale -> StatusElevated
+        state.isBackupStale -> LocalStatusColors.current.elevated
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = modifier)
