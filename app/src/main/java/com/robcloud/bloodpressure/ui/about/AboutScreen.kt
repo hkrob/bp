@@ -88,6 +88,10 @@ private const val FEEDBACK_EMAIL = "android.bp@robcloud.org"
 
 /** Newest first; keep the three most recent versions here (older entries drop off). */
 private val CHANGELOG = listOf(
+    "2.14.1" to listOf(
+        "With very large text, the Log puts each date on its own line above the reading, so nothing breaks across lines.",
+        "With very large text, dates, times, periods and dialog buttons are shown in full instead of cut off."
+    ),
     "2.14.0" to listOf(
         "The tabs are now a bar along the bottom, within reach of your thumb and all visible at once. With the phone on its side they move to the left edge.",
         "Tapping a reminder opens the Reading tab, whichever tab you used last.",
@@ -102,10 +106,7 @@ private val CHANGELOG = listOf(
         "Fixed: turning the phone lost changes in the edit and reminder windows, and the Log forgot its filters whenever you left it.",
         "Import and Export CSV are now in the menu at the top of the History tab.",
         "Fixed: Send feedback wrote to an address that no longer exists.",
-    ),
-    "2.12.1" to listOf(
-        "Fixed: an automatic update could close the app while you were using it, losing a reading you were entering. Updates now wait until you've left the app.",
-    ),
+    )
 )
 
 @Composable

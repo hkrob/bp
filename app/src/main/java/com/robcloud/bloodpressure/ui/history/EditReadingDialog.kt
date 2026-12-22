@@ -2,6 +2,7 @@ package com.robcloud.bloodpressure.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.robcloud.bloodpressure.data.Arm
 import com.robcloud.bloodpressure.data.Reading
+import com.robcloud.bloodpressure.ui.AdaptiveRow
 import com.robcloud.bloodpressure.ui.Formatters
 import com.robcloud.bloodpressure.ui.capture.IrregularHeartbeatCheckbox
 import com.robcloud.bloodpressure.ui.showDatePicker
@@ -131,16 +133,14 @@ fun EditReadingDialog(
                     onCheckedChange = { irregularHeartbeat = it }
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AdaptiveRow(weights = listOf(1f, 1f), spacing = 12.dp) {
                     OutlinedButton(
-                        onClick = { showDatePicker(context, takenAt) { takenAt = it } },
-                        modifier = Modifier.weight(1f)
+                        onClick = { showDatePicker(context, takenAt) { takenAt = it } }
                     ) {
                         Text(Formatters.date(takenAt))
                     }
                     OutlinedButton(
-                        onClick = { showTimePicker(context, takenAt) { takenAt = it } },
-                        modifier = Modifier.weight(1f)
+                        onClick = { showTimePicker(context, takenAt) { takenAt = it } }
                     ) {
                         Text(Formatters.time(takenAt))
                     }
@@ -150,14 +150,14 @@ fun EditReadingDialog(
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text("Delete", color = MaterialTheme.colorScheme.error)
                     }
-                    Row {
+                    // Takes the rest of its line, so Save stays at the right edge when Delete is on another.
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onDismiss) { Text("Cancel") }
                         TextButton(onClick = {
                             val sys = systolic.toIntOrNull()

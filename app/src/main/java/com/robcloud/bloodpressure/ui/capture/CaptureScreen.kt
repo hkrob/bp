@@ -87,6 +87,7 @@ import com.robcloud.bloodpressure.data.Reading
 import com.robcloud.bloodpressure.data.bpCategory
 import com.robcloud.bloodpressure.ocr.ScanStage
 import com.robcloud.bloodpressure.ocr.newOcrPhotoUri
+import com.robcloud.bloodpressure.ui.AdaptiveRow
 import com.robcloud.bloodpressure.ui.DIASTOLIC_MAX
 import com.robcloud.bloodpressure.ui.EqualWidthSegmentedRow
 import com.robcloud.bloodpressure.ui.Formatters
@@ -322,10 +323,9 @@ fun CaptureScreen(
                 onCheckedChange = viewModel::updateIrregularHeartbeat
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdaptiveRow(weights = listOf(1.2f, 1f, 0.7f)) {
                 OutlinedButton(
                     onClick = { showDatePicker(context, state.takenAt, viewModel::updateTakenAt) },
-                    modifier = Modifier.weight(1.2f),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(Icons.Filled.CalendarToday, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -333,7 +333,6 @@ fun CaptureScreen(
                 }
                 OutlinedButton(
                     onClick = { showTimePicker(context, state.takenAt, viewModel::updateTakenAt) },
-                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -341,7 +340,6 @@ fun CaptureScreen(
                 }
                 OutlinedButton(
                     onClick = viewModel::setTakenAtNow,
-                    modifier = Modifier.weight(0.7f),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Text("Now", maxLines = 1)
@@ -600,7 +598,7 @@ private fun CrisisWarningDialog(bp: String, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(

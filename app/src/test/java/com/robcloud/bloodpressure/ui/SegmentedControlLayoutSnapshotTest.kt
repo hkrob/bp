@@ -57,8 +57,8 @@ class SegmentedControlLandscapeSnapshotTest {
 }
 
 /**
- * Largest accessibility font scale. Labels grow but cells must not: the text ellipsizes and
- * the row keeps its fixed 40dp height and four equal columns.
+ * Largest accessibility font scale. The labels no longer fit four equal cells, so the options
+ * become chips that wrap: every label must be readable in full.
  */
 class SegmentedControlLargeFontSnapshotTest {
     @get:Rule

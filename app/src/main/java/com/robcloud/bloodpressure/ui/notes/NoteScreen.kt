@@ -16,11 +16,11 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
@@ -48,14 +48,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.robcloud.bloodpressure.data.NOTE_DETAILS_MAX_LENGTH
 import com.robcloud.bloodpressure.data.NoteType
+import com.robcloud.bloodpressure.ui.AdaptiveRow
 import com.robcloud.bloodpressure.ui.showDatePickerFor
 import com.robcloud.bloodpressure.ui.showTimePickerFor
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 private val noteDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 private val noteTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
@@ -95,10 +96,9 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                 .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AdaptiveRow(weights = if (state.noteType == NoteType.MEDICATION_TAKEN) listOf(1f, 0.8f, 0.7f) else listOf(1f, 0.7f)) {
                 OutlinedButton(
                     onClick = { showDatePickerFor(context, state.date, viewModel::updateDate) },
-                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Icon(Icons.Filled.CalendarToday, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -111,7 +111,6 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                                 viewModel.updateTime(LocalTime.of(h, m))
                             }
                         },
-                        modifier = Modifier.weight(0.8f),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
@@ -120,7 +119,6 @@ fun NoteScreen(viewModel: NoteViewModel = viewModel()) {
                 }
                 OutlinedButton(
                     onClick = viewModel::setDateToday,
-                    modifier = Modifier.weight(0.7f),
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
                     Text("Today", maxLines = 1)

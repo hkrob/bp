@@ -76,7 +76,7 @@ fun ReminderSettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Remind me every day")
+                    Text("Remind me every day", modifier = Modifier.weight(1f).padding(end = 12.dp))
                     Switch(checked = enabled, onCheckedChange = { enabled = it })
                 }
 
