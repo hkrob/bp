@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -138,20 +137,21 @@ fun HistoryScreen(viewModel: HistoryViewModel = viewModel()) {
                     Column(Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         // Pulled out by the text button's own padding, to line up with the text below.
                         Row(Modifier.offset(x = (-12).dp), verticalAlignment = Alignment.CenterVertically) {
-                            SyncButton(
-                                state,
-                                onClick = {
-                                    if (!state.backup.configured || state.backup.needsRelink) {
-                                        pickBackupFolder()
-                                    } else {
-                                        viewModel.syncNow()
+                            FlowRow(Modifier.weight(1f)) {
+                                SyncButton(
+                                    state,
+                                    onClick = {
+                                        if (!state.backup.configured || state.backup.needsRelink) {
+                                            pickBackupFolder()
+                                        } else {
+                                            viewModel.syncNow()
+                                        }
                                     }
+                                )
+                                if (state.backup.configured && !state.backup.needsRelink && !state.syncing) {
+                                    TextButton(onClick = pickBackupFolder) { Text("Change folder") }
                                 }
-                            )
-                            if (state.backup.configured && !state.backup.needsRelink && !state.syncing) {
-                                TextButton(onClick = pickBackupFolder) { Text("Change folder") }
                             }
-                            Spacer(Modifier.weight(1f).padding(end = 12.dp))
                             IconButton(onClick = { viewModel.generateReport() }) {
                                 Icon(Icons.Filled.PictureAsPdf, contentDescription = "Share PDF report")
                             }
@@ -239,14 +239,14 @@ private fun PeriodStatsRow(readings: List<Reading>) {
             Column {
                 Text("Average", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), itemVerticalAlignment = Alignment.Bottom) {
                     Text(
                         "${avg.systolic}/${avg.diastolic}",
                         style = MaterialTheme.typography.titleMedium,
                         color = categoryColor(avg.category)
                     )
                     Text(
-                        "  mmHg · ${avg.heartRate} bpm",
+                        "mmHg · ${avg.heartRate} bpm",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -285,14 +285,14 @@ private fun PeriodStatsRow(readings: List<Reading>) {
 private fun TimeOfDayAverage(label: String, avg: Averages, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FlowRow(itemVerticalAlignment = Alignment.Bottom) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.Bottom) {
             Text(
                 "${avg.systolic}/${avg.diastolic}",
                 style = MaterialTheme.typography.titleSmall,
                 color = categoryColor(avg.category)
             )
             Text(
-                "  ${avg.heartRate} bpm",
+                "${avg.heartRate} bpm",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

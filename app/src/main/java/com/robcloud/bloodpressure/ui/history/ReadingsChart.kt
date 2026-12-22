@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -181,7 +182,7 @@ fun ReadingsChart(readings: List<Reading>, modifier: Modifier = Modifier) {
 @Composable
 private fun ChartLegend(colors: List<Color>) {
     val labels = listOf("Systolic", "Diastolic", "Heart rate")
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {

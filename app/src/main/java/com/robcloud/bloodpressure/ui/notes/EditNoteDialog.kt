@@ -2,6 +2,7 @@ package com.robcloud.bloodpressure.ui.notes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import com.robcloud.bloodpressure.data.DEFAULT_NOTE_TIME
 import com.robcloud.bloodpressure.data.NOTE_DETAILS_MAX_LENGTH
 import com.robcloud.bloodpressure.data.Note
 import com.robcloud.bloodpressure.data.NoteType
+import com.robcloud.bloodpressure.ui.AdaptiveRow
 import com.robcloud.bloodpressure.ui.showDatePickerFor
 import com.robcloud.bloodpressure.ui.showTimePickerFor
 import com.robcloud.bloodpressure.ui.validateTakenAt
@@ -118,10 +120,9 @@ fun EditNoteDialog(
             ) {
                 Text("Edit note", style = MaterialTheme.typography.titleLarge)
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AdaptiveRow(weights = if (noteType == NoteType.MEDICATION_TAKEN) listOf(1f, 0.8f, 0.6f) else listOf(1f, 0.6f)) {
                     OutlinedButton(
                         onClick = { showDatePickerFor(context, date) { date = it } },
-                        modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Icon(
@@ -136,7 +137,6 @@ fun EditNoteDialog(
                     if (noteType == NoteType.MEDICATION_TAKEN) {
                         OutlinedButton(
                             onClick = { showTimePickerFor(context, time.hour, time.minute) { h, m -> time = LocalTime.of(h, m) } },
-                            modifier = Modifier.weight(0.8f),
                             contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Text(editNoteTimeFormatter.format(time), maxLines = 1)
@@ -144,7 +144,6 @@ fun EditNoteDialog(
                     }
                     OutlinedButton(
                         onClick = { date = LocalDate.now() },
-                        modifier = Modifier.weight(0.6f),
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
                         Text("Today", maxLines = 1)
@@ -207,14 +206,14 @@ fun EditNoteDialog(
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text("Delete", color = MaterialTheme.colorScheme.error)
                     }
-                    Row {
+                    // Takes the rest of its line, so Save stays at the right edge when Delete is on another.
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = onDismiss) { Text("Cancel") }
                         TextButton(onClick = {
                             val edited = note.edited(date, noteType, details, time)
