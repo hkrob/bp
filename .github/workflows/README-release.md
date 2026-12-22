@@ -47,6 +47,9 @@ Tick **dry_run** to build, test and check the signature without publishing. Dry 
 any branch, which makes them a good check on a pull request before merging. A real release must
 be dispatched on a commit that is on `main`.
 
+Both Gradle steps go through `.github/scripts/gradle-retry.sh`, which tries up to three times when
+a dependency can't be downloaded. A failing test or a compile error is never retried.
+
 ### Local fallback: `publish-release.ps1`
 
 If Actions is unavailable, `pwsh ./publish-release.ps1` does the same from the machine that holds

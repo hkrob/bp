@@ -43,6 +43,13 @@ jobs:
           # build cannot even resolve its classpath on 17.
           java-version: "21"
           cache: gradle
+          # Not app/build.gradle.kts, which the default key includes: it holds the version, so
+          # every release got a new key, found no cache and had to download everything again.
+          cache-dependency-path: |
+            build.gradle.kts
+            settings.gradle.kts
+            gradle/libs.versions.toml
+            gradle/wrapper/gradle-wrapper.properties
 
       - uses: android-actions/setup-android@v3
         with:
@@ -161,7 +168,7 @@ jobs:
 
       - name: Unit tests and screenshot verification
         if: steps.existing.outputs.skip != 'true'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:verifyPaparazziDebug
+        run: .github/scripts/gradle-retry.sh --no-daemon :app:testDebugUnitTest :app:verifyPaparazziDebug
 
       - name: Upload screenshot diffs
         if: failure()
@@ -196,7 +203,7 @@ jobs:
 
       - name: Build the signed release APK
         if: steps.existing.outputs.skip != 'true'
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: .github/scripts/gradle-retry.sh --no-daemon :app:assembleRelease
 
       - name: Verify the APK carries the expected signature
         if: steps.existing.outputs.skip != 'true'
